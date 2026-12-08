@@ -177,7 +177,7 @@
     <div class="none" id="arch-none">暂无往期归档 · 每月 1 日，上月内容会自动移入归档页</div>
   </div>
 
-  <footer>早读站 · 每天自动更新 · 全部官方信源 · 已读/星标/作答保存在本机浏览器</footer>
+  <footer>早读站 · 每天自动更新 · 全部官方信源 · 已读/星标/作答保存在本机浏览器<br><span id="ver" style="font-size:10px;opacity:.7"></span></footer>
 </div>
 
 <script>
@@ -411,14 +411,21 @@
   /* ---------- 外链保护：独立窗口（主屏图标）模式下不让外链原地替换本页 ---------- */
   document.addEventListener('click', (e) => {
     const a = e.target.closest && e.target.closest('a[href]');
-    if (!a) return;
+    if (!a || a.dataset.linkfix) return;
     const href = a.getAttribute('href');
     if (!href || !/^https?:\/\//i.test(href)) return; // 只管外链
     if (new URL(href, location.href).origin === location.origin) return;
     e.preventDefault();
-    const w = window.open(href, '_blank', 'noopener,noreferrer');
-    if (!w) location.href = href; // 弹窗被拦截时的兜底
+    // 用原生 <a target=_blank> 合成点击：用户手势内触发，不受弹窗拦截，安卓独立窗口会开浏览器浮层
+    const t = document.createElement('a');
+    t.href = href; t.target = '_blank'; t.rel = 'noopener noreferrer';
+    t.style.display = 'none'; t.dataset.linkfix = '1';
+    document.body.appendChild(t); t.click(); t.remove();
   });
+
+  /* ---------- 版本角标：确认手机拿到的是哪版外壳 ---------- */
+  const verEl = document.getElementById('ver');
+  if (verEl) verEl.textContent = 'shell v4.1 · ' + (matchMedia('(display-mode: standalone)').matches ? '独立窗口' : '浏览器');
 
   /* ---------- PWA：注册 Service Worker；内容从云端动态加载 ---------- */
   if ('serviceWorker' in navigator) {
