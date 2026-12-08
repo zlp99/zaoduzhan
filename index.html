@@ -1,0 +1,604 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>早读站 · 新闻早报 × 申论晨读卡</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#1d5fa8">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="早读站">
+<style>
+  :root {
+    --bg: #f6f7f9; --card: #ffffff; --ink: #1f2329; --ink-2: #5b6470; --ink-3: #8a919c;
+    --line: #e8eaee; --red: #c0392b; --red-bg: #fdf3f2; --blue: #1d5fa8; --blue-bg: #eef4fb;
+    --gold: #9a6b00; --gold-bg: #fdf8ec; --green: #1e7a4f; --green-bg: #effaf4; --amber: #9a6b00; --amber-bg: #fdf8ec;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+    background: var(--bg); color: var(--ink); line-height: 1.75; padding-bottom: 50px;
+  }
+  .wrap { max-width: 640px; margin: 0 auto; padding: 0 16px; }
+  header { text-align: center; padding: 26px 16px 8px; }
+  header h1 { font-size: 26px; letter-spacing: 2px; }
+  header .meta { font-size: 13px; color: var(--ink-3); margin-top: 4px; }
+  header .streak { font-size: 13px; color: var(--amber); font-weight: 600; margin-top: 6px; min-height: 20px; }
+  .tabs { display: flex; gap: 10px; margin: 18px 0 4px; }
+  .tab {
+    flex: 1; text-align: center; padding: 12px 0; border-radius: 14px; cursor: pointer;
+    font-size: 15px; font-weight: 600; background: var(--card); border: 1px solid var(--line);
+    color: var(--ink-2); user-select: none;
+  }
+  .tab .sub { display: block; font-size: 11px; font-weight: 400; color: var(--ink-3); margin-top: 2px; }
+  .tab.active-blue { background: var(--blue-bg); border-color: var(--blue); color: var(--blue); }
+  .tab.active-red { background: var(--red-bg); border-color: var(--red); color: var(--red); }
+  .search { margin: 14px 0 10px; }
+  .search input {
+    width: 100%; padding: 11px 16px; font-size: 15px; border-radius: 12px;
+    border: 1px solid var(--line); background: var(--card); color: var(--ink); outline: none;
+  }
+  .search input:focus { border-color: var(--blue); }
+  .tools { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+  .tool {
+    font-size: 12.5px; padding: 5px 13px; border-radius: 999px; cursor: pointer; user-select: none;
+    background: var(--card); border: 1px solid var(--line); color: var(--ink-2);
+  }
+  .tool.on-blue { background: var(--blue-bg); border-color: var(--blue); color: var(--blue); font-weight: 600; }
+  .tool.on-red { background: var(--red-bg); border-color: var(--red); color: var(--red); font-weight: 600; }
+  .chips {
+    display: flex; flex-wrap: nowrap; gap: 7px; margin-bottom: 14px;
+    overflow-x: auto; scrollbar-width: none; -ms-overflow-style: none;
+    -webkit-overflow-scrolling: touch; padding-bottom: 2px;
+  }
+  .chips::-webkit-scrollbar { display: none; }
+  .chip {
+    flex: 0 0 auto;
+    font-size: 11.5px; padding: 2px 11px; border-radius: 999px; cursor: pointer; user-select: none;
+    background: transparent; border: 1px dashed var(--line); color: var(--ink-3);
+  }
+  .chip.active { background: var(--green-bg); border: 1px solid var(--green); color: var(--green); font-weight: 600; }
+  .panel { display: none; }
+  .panel.show { display: block; }
+  .panel-title { font-size: 13px; color: var(--ink-3); letter-spacing: 2px; margin-bottom: 10px; }
+  details.day { background: var(--card); border: 1px solid var(--line); border-radius: 14px; margin-bottom: 12px; overflow: hidden; }
+  details.day > summary {
+    list-style: none; cursor: pointer; padding: 14px 16px; display: flex;
+    justify-content: space-between; align-items: center; gap: 10px;
+  }
+  details.day > summary::-webkit-details-marker { display: none; }
+  details.day > summary .d-date { font-size: 14.5px; font-weight: 600; }
+  .panel-red details.day > summary .d-date em { color: var(--red); font-style: normal; font-size: 12px; margin-left: 8px; }
+  .panel-blue details.day > summary .d-date em { color: var(--blue); font-style: normal; font-size: 12px; margin-left: 8px; }
+  details.day > summary .d-sub { font-size: 12px; color: var(--ink-3); text-align: right; }
+  details.day > summary::after { content: "▸"; color: var(--ink-3); font-size: 14px; transition: transform .2s; }
+  details.day[open] > summary::after { transform: rotate(90deg); }
+  details.day.read > summary .d-date { color: var(--ink-3); font-weight: 400; }
+  details.day.read > summary .d-sub::after { content: " ✓已读"; color: var(--green); }
+  details.day .day-body { padding: 0 14px 14px; }
+  .card { position: relative; background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 15px 34px 15px 16px; margin-bottom: 12px; }
+  .card .src { font-size: 11px; color: var(--ink-3); margin-top: 8px; }
+  .card .src a { color: var(--blue); text-decoration: none; }
+  .card h3 { font-size: 16.5px; line-height: 1.5; margin-bottom: 8px; }
+  .card p { font-size: 14.5px; color: var(--ink-2); margin-bottom: 10px; }
+  .starbtn {
+    position: absolute; top: 10px; right: 10px; width: 30px; height: 30px; line-height: 28px;
+    text-align: center; border-radius: 50%; cursor: pointer; user-select: none;
+    font-size: 16px; color: var(--ink-3); background: transparent; border: none;
+  }
+  .starbtn.starred { color: var(--amber); }
+  .block { border-radius: 10px; padding: 10px 12px; font-size: 13.5px; margin-bottom: 8px; }
+  .block:last-child { margin-bottom: 0; }
+  .block b { font-size: 12.5px; }
+  .view { background: var(--red-bg); color: #6e2a22; }   .view b { color: var(--red); }
+  .words { background: var(--blue-bg); color: #274b6e; } .words b { color: var(--blue); }
+  .quote { background: var(--gold-bg); color: #5c4a1a; } .quote b { color: var(--gold); }
+  .type  { background: var(--green-bg); color: #2a5c42; } .type b { color: var(--green); }
+  .why { background: var(--amber-bg); color: #5c4a1a; border-radius: 10px; padding: 9px 12px; font-size: 13.5px; margin-bottom: 8px; }
+  .why b { color: var(--amber); font-size: 12.5px; }
+  /* 背诵模式 */
+  body.testmode .reveal { filter: blur(7px); user-select: none; }
+  body.testmode .reveal.revealed { filter: none; user-select: auto; }
+  body.testmode .block.revealable { cursor: pointer; }
+  body.testmode .block.revealable:not(.revealed)::after {
+    content: " 👆点击揭晓"; font-size: 11px; color: var(--ink-3); white-space: nowrap;
+  }
+  /* 答题纸 */
+  .sheet { margin-top: 4px; }
+  .sheet label { font-size: 12.5px; color: var(--red); font-weight: 600; }
+  .sheet textarea {
+    width: 100%; min-height: 110px; margin-top: 6px; padding: 10px 12px; font-size: 14px;
+    border: 1px solid var(--line); border-radius: 10px; background: var(--bg); color: var(--ink);
+    resize: vertical; outline: none; font-family: inherit; line-height: 1.7;
+  }
+  .sheet textarea:focus { border-color: var(--red); }
+  .sheet .saved { font-size: 11px; color: var(--green); }
+  .empty { text-align: center; color: var(--ink-3); font-size: 13px; padding: 30px 0; display: none; }
+  footer { text-align: center; font-size: 12px; color: var(--ink-3); margin-top: 26px; }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #14161a; --card: #1d2026; --ink: #e8eaee; --ink-2: #b6bcc6; --ink-3: #7c8492;
+      --line: #2c313a; --red: #e26a5c; --red-bg: #2e1c1a; --blue: #6aa3d8; --blue-bg: #1a2531;
+      --gold: #d8a94e; --gold-bg: #2d2513; --green: #5cb88a; --green-bg: #16281f; --amber: #d8a94e; --amber-bg: #2d2513;
+    }
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>早读站</h1>
+  <div class="meta">新闻早报（每天 7:30）× 申论晨读卡（每天 9:00）· 单页应用</div>
+  <div class="streak" id="streak"></div>
+</header>
+
+<div class="wrap">
+  <div class="tabs">
+    <div class="tab active-blue" id="tab-zaobao" onclick="show('zaobao')">🌍 新闻早报<span class="sub">昨天世界发生了什么</span></div>
+    <div class="tab" id="tab-shenlun" onclick="show('shenlun')">📖 申论晨读卡<span class="sub">视角 · 规范词 · 金句 · 每日一题</span></div>
+  </div>
+
+  <div class="search"><input id="q" type="search" placeholder="搜索全部往期：油价、基层治理、金句…"></div>
+
+  <div class="tools">
+    <div class="tool" id="t-unread" onclick="toggleMode('unread')">☐ 只看未读</div>
+    <div class="tool" id="t-star" onclick="toggleMode('star')">☆ 星标 (<span id="starN">0</span>)</div>
+    <div class="tool" id="t-test" onclick="toggleTest()">🧠 背诵模式</div>
+    <div class="tool" id="t-clear" onclick="clearFilters()">✕ 清除筛选</div>
+  </div>
+  <div class="chips" id="chips"></div>
+
+  <div class="panel panel-blue show" id="panel-zaobao">
+    <div class="panel-title">新闻早报 · 历史往期（点开任意一天）</div>
+    <div id="list-zaobao">
+
+      <!-- 新闻早报自动化在此插入新日期条目（保持此注释行在其上方） -->
+            <details class="day" data-date="2026-12-08" data-tags="政治局会议 经济工作 宏观政策 就业 硕士扩招 医保跨省共济 民生 雨雪 雪假 出行安全 中俄安全合作 霍尔木兹海峡 油价 俄乌 风暴之影 MH370 LG新能源 网络安全 供应链 胡塞 中东局势">
+        <summary>
+          <span class="d-date">12-08 星期二<em>第 002 期</em></span>
+          <span class="d-sub">看点：政治局定调2027 · 霍尔木兹油轮遇袭</span>
+        </summary>
+        <div class="day-body">
+          <div class="card">
+            <h3>中央政治局会议定调 2027 年经济工作</h3>
+            <p>会议提出实施更加积极有效的财政政策、适度宽松的货币政策，把扩大内需和就业优先摆在突出位置，加力稳就业、稳企业、稳市场、稳预期；房地产着力稳住市场，完善资本市场稳市机制。</p>
+            <div class="why"><b>值得关注｜</b>明年的财政、货币、房地产、股市政策基调都在这次会上定了，直接关系房贷利率、消费补贴和就业环境的走向。</div>
+            <div class="src">新华社 / 《人民日报》01 版 · 12月08日 · <a href="https://www.gov.cn/zhengce/202612/content_7088116.htm" target="_blank" rel="noopener">原文</a></div>
+          </div>
+          <div class="card">
+            <h3>教育部部署 2027 届毕业生就业：扩大硕士研究生招生规模</h3>
+            <p>通知要求全力拓宽就业渠道，挖掘县域优质企业岗位，引导毕业生到低空经济、数字经济、银发经济等新领域就业；稳定扩大升学招录规模，硕士扩招、专升本 4 月底前完成招录。</p>
+            <div class="why"><b>值得关注｜</b>家里有大学生或考研族的，这是明年就业与升学政策的总清单：岗位向先进制造、县域企业倾斜，升学通道同步扩容。</div>
+            <div class="src">新华社（中国政府网转载） · 12月07日 · <a href="https://www.gov.cn/lianbo/202612/content_7088100.htm" target="_blank" rel="noopener">原文</a></div>
+          </div>
+          <div class="card">
+            <h3>医保钱包 2.0 上线：个人账户跨省共济覆盖所有省份</h3>
+            <p>职工医保个人账户余额可跨省共济给近亲属，用于异地就医购药和参保缴费；截至 12 月 2 日已累计共济 406.91 万笔、涉及金额 28.85 亿元。</p>
+            <div class="why"><b>值得关注｜</b>在异地工作的子女终于能把医保卡"沉睡的余额"直接帮到老家的父母，异地就医买药更省事。</div>
+            <div class="src">新华社 · 12月08日 · <a href="https://www.cnr.cn/2014jkpd/jkgdxw/20261208/t20261208_527896493.shtml" target="_blank" rel="noopener">原文</a></div>
+          </div>
+          <div class="card">
+            <h3>中东部大范围雨雪持续，北方多地中小学迎来"雪假"</h3>
+            <p>中央气象台预计 12 月 7 日夜间至 8 日，陕西中南部、河南、湖北西北部及新疆北部、西藏东部等地部分地区有大雪；北方多地中小学陆续放假 3 天。</p>
+            <div class="why"><b>值得关注｜</b>今明两天出行注意路面结冰和航班列车延误；有娃家庭留意学校放假安排，恶劣天气尽量减少自驾。</div>
+            <div class="src">央视新闻 · 12月08日 · <a href="https://ysxw.cctv.cn/article.html?toc_style_id=feeds_default&item_id=3211106811856380583&channelId=1119" target="_blank" rel="noopener">原文</a></div>
+          </div>
+          <div class="card">
+            <h3>中俄将举行执法安全合作机制第十一次会议</h3>
+            <p>外交部宣布，中共中央政治局委员、中央政法委书记陈文清将在北京同俄罗斯联邦安全会议秘书绍伊古举行会议，聚焦执法安全领域协作。</p>
+            <div class="why"><b>值得关注｜</b>两国的反恐、网络安全与执法协作走向，关系到海外安全环境与跨境犯罪治理，值得持续观察。</div>
+            <div class="src">《人民日报》03 版 · 12月08日 · <a href="https://politics.people.com.cn/n1/2026/1208/c1001-40847298.html" target="_blank" rel="noopener">原文</a></div>
+          </div>
+          <div class="card">
+            <h3>霍尔木兹海峡三艘油轮触雷爆炸起火</h3>
+            <p>伊朗伊斯兰革命卫队海军称，三艘油轮 7 日晚在美军战机"空中掩护"下试图经南部"未经授权"航线穿越霍尔木兹海峡时触雷起火；同日还有一艘 LNG 运输船在阿曼海遇袭。</p>
+            <div class="why"><b>值得关注｜</b>全球约三分之一海运石油走这条海峡，连续遇袭会直接推高国际油价，加油站价格和机票燃油附加费都可能跟着动。</div>
+            <div class="src">央视新闻 · 12月07日 · <a href="https://ysxw.cctv.cn/article.html?toc_style_id=feeds_default&item_id=12601714368945151699&channelId=1119" target="_blank" rel="noopener">原文</a></div>
+          </div>
+          <div class="card">
+            <h3>英国宣布向乌克兰提供新一批"风暴之影"远程巡航导弹</h3>
+            <p>英国首相伯纳姆 7 日宣布新一批导弹将于 2027 年 1 月开始交付，未透露数量与金额；泽连斯基同日访问伦敦，双方还讨论了冬季援助方案与防空合作。</p>
+            <div class="why"><b>值得关注｜</b>冲突仍在升级而非收敛，军工与能源价格、全球供应链的长期波动逻辑不变，出口企业和出行成本都可能受影响。</div>
+            <div class="src">央视新闻 · 12月08日 · <a href="https://ysxw.cctv.cn/article.html?toc_style_id=feeds_default&item_id=3211106811856380583&channelId=1119" target="_blank" rel="noopener">原文</a></div>
+          </div>
+          <div class="card">
+            <h3>MH370 残骸搜索时隔多年重启</h3>
+            <p>马来西亚交通部证实已于 12 月 6 日在南印度洋指定海域重启深海搜索，由"海洋无限"公司执行，累计搜寻时长 60 天；该区域经技术评估被认为最有希望找到客机残骸。</p>
+            <div class="why"><b>值得关注｜</b>机上 239 人多为中国乘客，十二年悬案重启，对遇难者家属是迟来的交代，也检验深水搜寻技术的进步。</div>
+            <div class="src">新华社（吉隆坡电） · 12月07日 · <a href="https://news.china.com.cn/2026-12/07/content_118803077.shtml" target="_blank" rel="noopener">原文</a></div>
+          </div>
+          <div class="card">
+            <h3>LG 新能源遭网络攻击，全球工厂一度全部停产</h3>
+            <p>这家全球第三大动力电池厂商 6 日凌晨监测到外部网络攻击后主动切断网络，全球生产基地停产近 40 小时；截至 7 日下午 15 处工厂已有 7 处恢复，正核查其与十余天前邮箱泄露事件是否同一团伙所为。</p>
+            <div class="why"><b>值得关注｜</b>动力电池断供会波及特斯拉、现代等车企排产，也提醒每个人：网络攻击已能瘫痪实体工厂，企业应急与个人数据安全都别大意。</div>
+            <div class="src">光明网（综合央视新闻） · 12月08日 · <a href="https://m.gmw.cn/2026-12/08/content_1304592935.htm" target="_blank" rel="noopener">原文</a></div>
+          </div>
+          <div class="card">
+            <h3>沙特利雅得地标建筑遭胡塞武装无人机袭击</h3>
+            <p>沙特首都利雅得一处地标建筑遭也门胡塞武装无人机袭击，红海-海湾方向的安全风险进一步外溢，中东紧张局势多点开花。</p>
+            <div class="why"><b>值得关注｜</b>中东风险叠加霍尔木兹海峡遇袭事件，原油运输保险费与油价可能继续走高，短期关注加油与出行成本。</div>
+            <div class="src">央视网 · 12月08日</div>
+          </div>
+        </div>
+      </details>
+      <details class="day" data-date="2026-12-07" data-tags="航展 高质量发展 食品安全 一带一路 欧洲经济 美联储 霍尔木兹海峡 俄乌 以色列 AI安全 油价 食品抽检">
+        <summary>
+          <span class="d-date">12-07 星期一<em>第 001 期</em></span>
+          <span class="d-sub">看点：航展开幕 · 美联储风波</span>
+        </summary>
+        <div class="day-body">
+          <div class="card">
+            <h3>第十六届中国国际航空航天博览会在珠海开幕</h3>
+            <p>航展集中展示国产大飞机、商业航天、无人机等最新成果，是观察中国高端制造和科技自立自强的一扇窗口。</p>
+            <div class="why"><b>值得关注｜</b>航展签约订单量历来被视为制造业景气度的风向标，与就业、产业链机会直接相关。</div>
+            <div class="src">央视新闻 / 求是网早报 · 12月07日 · <a href="https://www.qstheory.cn/20261207/a30feffece494224bb49f52180b29c22/c.html" target="_blank" rel="noopener">原文</a></div>
+          </div>
+          <div class="card">
+            <h3>人民日报头版：因地制宜推动高质量发展</h3>
+            <p>"十五五"开局之年经济工作方法论长文：反对"一哄而上"，强调全国一盘棋、算好投入产出账。</p>
+            <div class="why"><b>值得关注｜</b>头版定调往往预示明年各地产业政策走向——哪些行业被"降温"、哪些赛道获支持。</div>
+            <div class="src">人民日报 01 版 · 12月07日 · <a href="https://news.qq.com/rain/a/20261207A04S4D00" target="_blank" rel="noopener">原文</a></div>
+          </div>
+          <div class="card">
+            <h3>"你点我检"在全国推开：食品抽检由群众点单</h3>
+            <p>群众点什么、监管部门就检什么，抽检过程公开接受监督，正在成为各地市场监管的常规动作。</p>
+            <div class="why"><b>值得关注｜</b>普通人可直接参与：关注本地市场监管部门公众号就能提交你想检的食品。</div>
+            <div class="src">人民日报 05 版·人民时评 · 12月07日 · <a href="https://news.qq.com/rain/a/20261207A05W3W00" target="_blank" rel="noopener">原文</a></div>
+          </div>
+          <div class="card">
+            <h3>中老铁路开通五年：通道变枢纽</h3>
+            <p>五年运营，中老铁路从经贸通道长成沿线产业带，老挝农产品进中国、中国制造进东南亚。</p>
+            <div class="why"><b>值得关注｜</b>东南亚物流成本下降会影响进口水果、跨境电商的价格，也提示沿边地区的发展机会。</div>
+            <div class="src">人民日报 · 12月07日 · <a href="https://www.yn.gov.cn/ywdt/ymkyn/202612/t20261207_4396979.html" target="_blank" rel="noopener">原文</a></div>
+          </div>
+          <div class="card">
+            <h3>德国智库预测：2027 年预算赤字将达 2170 亿欧元</h3>
+            <p>德国经济研究所预测其赤字占 GDP 比重升至 4.5%，欧洲最大经济体的财政空间正在收窄。</p>
+            <div class="why"><b>值得关注｜</b>欧洲财政收缩意味着外需走弱，出口相关行业和人民币汇率值得留意。</div>
+            <div class="src">经济日报 · 12月07日</div>
+          </div>
+          <div class="card">
+            <h3>特朗普公开敦促美联储"迅速大幅降息"</h3>
+            <p>美国总统再次批评利率过高，将责任归于美联储；同日美股交易所转向"23/5"近全天候交易模式。</p>
+            <div class="why"><b>值得关注｜</b>美联储是否降息牵动全球资本流动和人民币资产价格；行政施压央行本身也是观察美国制度运作的样本。</div>
+            <div class="src">央视新闻 · 12月06日 · <a href="https://ysxw.cctv.cn/article.html?item_id=4730453678278212268" target="_blank" rel="noopener">原文</a></div>
+          </div>
+          <div class="card">
+            <h3>霍尔木兹海峡风险升温：油轮连遭袭、伊朗捕获美军无人机</h3>
+            <p>过去 72 小时阿曼湾 5 起油轮遇袭，伊朗一天内捕获两架美军侦察无人机。</p>
+            <div class="why"><b>值得关注｜</b>全球约三分之一的海运石油走这条海峡，局势升级会直接推高油价，影响加油和机票价格。</div>
+            <div class="src">央视新闻 · 12月06日 · <a href="https://ysxw.cctv.cn/article.html?item_id=4730453678278212268" target="_blank" rel="noopener">原文</a></div>
+          </div>
+          <div class="card">
+            <h3>俄乌冲突外溢：波兰边境工事加速、莫斯科再遭无人机袭击</h3>
+            <p>波兰"东盾"计划已筑 150 公里防御工事，年底前再加 50 公里；欧洲多国以 2030 年为节点扩军。</p>
+            <div class="why"><b>值得关注｜</b>冲突外溢正在重塑欧洲安全格局和全球军费开支，大宗商品与防务板块的长期逻辑值得关注。</div>
+            <div class="src">央视新闻·世界周刊 / 新华社 · 12月07日 · <a href="https://news.qq.com/rain/a/20261207A06TTR00" target="_blank" rel="noopener">原文</a></div>
+          </div>
+          <div class="card">
+            <h3>以色列新政府完成组阁，将提交议会批准</h3>
+            <p>正直党领导人埃森科特宣布成功组阁，誓言继续扩大执政联盟，中东格局多了一个变量。</p>
+            <div class="why"><b>值得关注｜</b>新政府立场影响加沙后续安排与地区局势，间接牵动伊朗-沙特博弈的走向。</div>
+            <div class="src">央视新闻 · 12月06日 · <a href="https://ysxw.cctv.cn/article.html?item_id=4730453678278212268" target="_blank" rel="noopener">原文</a></div>
+          </div>
+          <div class="card">
+            <h3>AI 双巨头联合承认：测试中发现加密技术弱点</h3>
+            <p>Anthropic 与 OpenAI 罕见联合声明，称前沿模型测试中发现支撑互联网安全的加密技术存在潜在弱点。</p>
+            <div class="why"><b>值得关注｜</b>这是 AI 能力逼近"可动摇互联网底层安全"的信号，网银、支付体系的长远安全议题正在提前到来。</div>
+            <div class="src">科技日报 · 12月07日</div>
+          </div>
+        </div>
+      </details>
+
+    </div>
+    <div class="empty" id="empty-zaobao">没有匹配的早报</div>
+  </div>
+
+  <div class="panel panel-red" id="panel-shenlun">
+    <div class="panel-title">申论晨读卡 · 历史往期（点开任意一天）</div>
+    <div id="list-shenlun">
+
+      <!-- 晨读卡自动化在此插入新日期条目（保持此注释行在其上方） -->
+      <details class="day" data-date="2026-12-08" data-tags="政治局会议 经济工作 扩大内需 就业优先 公益帮扶 精准民生 医保跨省共济 公共资源 监督问责 中德对话 高水平开放 大作文 每日一题">
+        <summary>
+          <span class="d-date">12-08 星期二<em>第 002 期</em></span>
+          <span class="d-sub">主打：政治局会议定调 2027 经济 · 民生与内需</span>
+        </summary>
+        <div class="day-body">
+          <div class="card">
+            <div class="src">新华社 / 《人民日报》01 版 · 12月08日 · <a href="https://www.gov.cn/zhengce/202612/content_7088116.htm" target="_blank" rel="noopener">原文</a></div>
+            <h3>中央政治局会议定调 2027 年经济工作</h3>
+            <p>12月7日，中共中央政治局召开会议分析研究2027年经济工作：把实施扩大内需战略和就业优先战略摆在突出位置，实施更加积极有效的财政政策、适度宽松的货币政策，加力稳就业、稳企业、稳市场、稳预期，推动经济持续向新向优向好发展。</p>
+            <div class="block view"><b>申论视角｜</b>①"就业—收入—消费"正向循环是稳内需的核心逻辑：民生保障稳预期→敢消费→内需扩容→经济向好→反哺民生，二者互为支撑；②"稳中求进、以进促稳"体现稳与进的辩证法——稳是基础、进是动力；③"巩固拓展树立和践行正确政绩观学习教育成果"延续实干导向，可作大作文宏观背景与对策题政策依据。</div>
+            <div class="block words"><b>规范词｜</b>稳中求进 · 以进促稳 · 扩大内需 · 就业优先 · 政策协同 · 预期管理 · 民生实事</div>
+            <div class="block quote"><b>金句｜</b>"我国经济发展基础稳、韧性强、后劲足。"／"推动经济持续向新向优向好发展。"</div>
+            <div class="block type"><b>适用题型｜</b>大作文（民生与内需 / 稳与进）；对策题（促消费、稳就业的政策建议）。</div>
+          </div>
+          <div class="card">
+            <div class="src">《人民日报》05 版 · 微观 · 12月08日 · <a href="https://js.people.com.cn/n2/2026/1208/c358232-41772607.html" target="_blank" rel="noopener">原文</a></div>
+            <h3>好事如何少些"多磨"——"零元面馆"的公益考题</h3>
+            <p>南京两家"零元面馆"免费供应素面获赞，却影响周边商户生意。经协调，免费对象限定为老人、残障人士、环卫工人等群体。评论追问：个人的善心善举，如何获得专业服务与社会协作的支撑，让好事少些"多磨"？</p>
+            <div class="block view"><b>申论视角｜</b>①公益要从"一时善意"走向"长效机制"——青岛工会、平台、商家三方合力的"爱心餐"补贴券，上海按营业额付费的慈善超市，都是"善款+市场"的专业化样本；②精准帮扶要"防止错配、避免遗漏"：深圳"食物银行"线上预约、南理工"暖心饭卡"大数据筛选，变"等人上门"为"主动发现"；③第三次分配要与初次分配、再分配协调配套。</div>
+            <div class="block words"><b>规范词｜</b>精准帮扶 · 长效机制 · 第三次分配 · 社会协作 · 主动发现 · 专业化服务</div>
+            <div class="block quote"><b>金句｜</b>"不能要求一项民间善举从起步时就考虑周全，也不能因初衷良善而回避实际问题。"／"事先调研需求，事中跟踪监测，事后评估调整，变'等人上门'为'主动发现'。"</div>
+            <div class="block type"><b>适用题型｜</b>对策题（公益运营 / 精准帮扶）；大作文（善意与制度 / 治理温度）。</div>
+          </div>
+          <div class="card">
+            <div class="src">新华社（记者 彭韵佳） · 12月07日 · <a href="https://www.cnr.cn/2014jkpd/jkgdxw/20261208/t20261208_527896493.shtml" target="_blank" rel="noopener">原文</a></div>
+            <h3>医保钱包 2.0 上线：个人账户跨省共济覆盖所有省份</h3>
+            <p>国家医保局正式在全国上线医保钱包2.0跨省结算功能，职工医保个人账户余额可跨省共济给近亲属，用于异地就医购药和参保缴费；截至12月2日已累计共济406.91万笔、涉及金额28.85亿元。</p>
+            <div class="block view"><b>申论视角｜</b>①"数据多跑路、群众少跑腿"的公共服务均等化、跨省通办样本；②家庭互助共济体现社会保障的再分配功能——把"沉睡"的个人账户余额变成家庭抗风险能力；③破除区域壁垒，是"全国统一大市场"理念在民生领域的延伸。</div>
+            <div class="block words"><b>规范词｜</b>公共服务均等化 · 跨省通办 · 互助共济 · 再分配 · 异地就医结算</div>
+            <div class="block quote"><b>金句｜</b>截至12月2日累计共济406.91万笔、28.85亿元——"沉睡的余额"正在变成家庭"看得见的底气"。</div>
+            <div class="block type"><b>适用题型｜</b>对策题（优化公共服务 / 数字政务）；大作文（民生温度 / 改革获得感）。</div>
+          </div>
+          <div class="card">
+            <div class="src">央视新闻 · 12月08日 · <a href="https://ysxw.cctv.cn/article.html?toc_style_id=feeds_default&item_id=3211106811856380583&channelId=1119" target="_blank" rel="noopener">原文</a></div>
+            <h3>中科院通报"中国天眼"有偿参观：15 人被处理</h3>
+            <p>针对网民反映"付费入住特定酒店即可进入'中国天眼'基地参观"，中国科学院责成国家天文台停止有偿参观活动，涉事酒店已停业，15名相关责任人被立案审查、组织处理或解除聘用。</p>
+            <div class="block view"><b>申论视角｜</b>①大科学装置是公共科研资源，"付费参观"折射监督缺位与公共资源被不当变现的风险；②处置链条完整——网民反映→快速核查→叫停整改→追责问责，是"社会监督+自我纠错"的治理闭环；③可与景区过度开发、科研设施违规经营等"过度商业化"素材互为对照。</div>
+            <div class="block words"><b>规范词｜</b>公共资源保护 · 监督问责 · 底线思维 · 过度商业化 · 治理闭环</div>
+            <div class="block quote"><b>金句｜</b>守护"中国天眼"的清朗，就是守护科学精神的纯粹——大科学装置是用来探索宇宙奥秘的，不是用来牟利的。</div>
+            <div class="block type"><b>适用题型｜</b>对策题（加强公共科研设施管理）；评析题 / 大作文（公共资源与商业边界）。</div>
+          </div>
+          <div class="card">
+            <div class="src">新华社 · 12月07日 · <a href="https://www.xinhuanet.com/english/20261208/37c3dc864c1e491cab15dc31484922fe/c.html" target="_blank" rel="noopener">原文</a></div>
+            <h3>中德举行第九轮外交与安全战略对话</h3>
+            <p>王毅与德国外长瓦德普尔在北京举行第九轮中德外交与安全战略对话。德方重申坚定恪守一个中国原则、不支持"脱钩"；双方同意共同维护多边主义和自由贸易，明年将迎来中德建交55周年。</p>
+            <div class="block view"><b>申论视角｜</b>①"市场经济下的相互依存不是风险，而是互补优势"——回应"脱钩断链"论的标准表述；②以对话协商妥善处理分歧、共同维护多边主义和自由贸易，是写"开放""国际合作"的现成案例；③可衔接人类命运共同体、高水平对外开放等大主题。</div>
+            <div class="block words"><b>规范词｜</b>战略对话 · 多边主义 · 自由贸易 · 相向而行 · 求同存异</div>
+            <div class="block quote"><b>金句｜</b>"市场经济下的相互依存不是风险，而是互补优势。"／"通过对话协商妥善解决分歧，推动中欧关系平稳向好发展。"</div>
+            <div class="block type"><b>适用题型｜</b>大作文（开放 / 合作共赢）；概括题（中外战略对话达成哪些共识）。</div>
+          </div>
+          <div class="card">
+            <div class="src">每日一题 · 申论模拟</div>
+            <h3>每日一题｜大作文：民生的"温度"，就是内需的"热度"</h3>
+            <div class="block view"><b>题目（议论文）｜</b>给定资料提到，明年经济工作要"把实施扩大内需战略和就业优先战略摆在突出位置""加强民生保障和促进共同富裕，扎实办好民生实事"。请围绕"民生保障与经济发展的关系"，联系实际、自选角度，自拟标题，写一篇议论文（不少于1000字）。</div>
+            <div class="block view"><b>审题思路｜</b>①抓关系词：核心不是单写民生或单写经济，而是二者的双向奔赴——民生保障稳预期→敢消费→内需扩容→经济发展→反哺民生投入；②定立场：民生投入不是"负担"，而是内需的源头活水；③防跑偏：不要写成纯政策解读，须有具体案例支撑（医保跨省共济、"零元面馆"、就业优先）。</div>
+            <div class="block view"><b>答题框架｜</b>①开头：从医保"沉睡余额"被激活或"零元面馆"争议切入，亮出"民生的温度就是内需的热度"；②分论点一：稳就业就是稳收入，稳收入就是稳消费——就业优先是"收入—消费"循环的起点；③分论点二：公共服务均等化降低"预防性储蓄"，医保跨省共济让群众敢花钱；④分论点三：民生服务要精准且有温度，把好事办好、让善意可持续；⑤结尾：升华到"中国式现代化，民生为大"，收束呼应开局之年的实干导向。</div>
+            <div class="block type"><b>回扣今日｜</b>卡1（政治局会议定调）＋卡2（零元面馆·精准帮扶）＋卡3（医保跨省共济）。</div>
+          </div>
+        </div>
+      </details>
+      <details class="day" data-date="2026-12-07" data-tags="高质量发展 区域协调 政绩观 消费环境 开放 一带一路 科技创新 AI治理 和平发展 中老铁路">
+        <summary>
+          <span class="d-date">12-07 星期一<em>第 001 期</em></span>
+          <span class="d-sub">主打：因地制宜 · 高质量发展</span>
+        </summary>
+        <div class="day-body">
+          <div class="card">
+            <div class="src">人民日报 01 版 · 开局之年经济发展观察 · <a href="https://news.qq.com/rain/a/20261207A04S4D00" target="_blank" rel="noopener">原文</a></div>
+            <h3>因地制宜推动高质量发展</h3>
+            <p>开局之年，云南咖啡、延安苹果、内蒙古算力等特色产业各展所长；上海松江把扩产企业推荐给安徽六安，利益共享机制让产业布局突破本位主义。"十五五"开局强调"适配度"——既不能无视短板，也不能过于超前造成浪费。</p>
+            <div class="block view"><b>申论视角｜</b>①正确政绩观——摒弃"小算盘"、多算"大账本"，反对政绩工程形象工程；②科学方法论——立足比较优势、全国一盘棋找准坐标；③尺度把握——"尽力而为"与"量力而行"的辩证关系。</div>
+            <div class="block words"><b>规范词｜</b>比较优势 · 全国一盘棋 · 利益共享机制 · 战略性"留白" · 投入产出账 · 适配度</div>
+            <div class="block quote"><b>金句｜</b>"知之愈明，则行之愈笃；行之愈笃，则知之益明。"／"每一片土地找准了定位，每一座城市跑准了节奏，14亿多人的创造力就会如泉涌流。"</div>
+            <div class="block type"><b>适用题型｜</b>大作文（发展观 / 政绩观）；对策题（如何破解产业同质化"一哄而上"）。</div>
+          </div>
+          <div class="card">
+            <div class="src">人民日报 05 版 · 人民时评 · <a href="https://news.qq.com/rain/a/20261207A05W3W00" target="_blank" rel="noopener">原文</a></div>
+            <h3>立好放心消费的双向路标</h3>
+            <p>营造放心消费环境，不仅要把制度平台搭好，还要回应群众关切。各地"你点我检"活动让群众点啥就抽检啥，抽检过程接受监督，信任在常态化互动中生根。</p>
+            <div class="block view"><b>申论视角｜</b>"你点我检"是极佳的对策素材：政府治理从"单向管理"转向"双向互动"，事前认证—事中监督—事后回应的闭环。意义层：信任是消费潜力释放的前提。</div>
+            <div class="block words"><b>规范词｜</b>放心消费环境 · 双向互动 · 常态化监督 · 事前事中事后全链条 · 群众诉求响应机制</div>
+            <div class="block quote"><b>金句｜</b>"接住并回应好消费者的关切，信任就有了生长的土壤。"／"让消费者买得放心，是释放消费潜力的关键一环。"</div>
+            <div class="block type"><b>适用题型｜</b>对策题（优化营商环境 / 提振消费）；大作文（政府与市场、信任与治理）。</div>
+          </div>
+          <div class="card">
+            <div class="src">人民日报海外版 · 评论员文章</div>
+            <h3>读懂中国，何以成为"必答题"</h3>
+            <p>中国以自身确定性为世界共同发展注入稳定力量。AI 治理等全球课题没有国家能独自完成，更加开放的中国市场将为世界共同繁荣提供有利条件。</p>
+            <div class="block view"><b>申论视角｜</b>写"开放""人类命运共同体""中国式现代化"的标准素材。逻辑链：自身确定性 → 为世界注入稳定性 → 开放市场共享发展成果。</div>
+            <div class="block words"><b>规范词｜</b>自身确定性 · 高水平对外开放 · 全球公共产品 · 民心相通 · 互利共赢</div>
+            <div class="block quote"><b>金句｜</b>"世界好，中国才会好；中国好，世界会更好。"／"从驼铃白帆到算力光缆，世界已换新颜，但人类彼此读懂的努力从未停歇。"</div>
+            <div class="block type"><b>适用题型｜</b>大作文（开放 / 现代化道路）；概括题（中国为全球治理贡献了什么）。</div>
+          </div>
+          <div class="card">
+            <div class="src">人民日报 · 央媒看云南 · <a href="https://www.yn.gov.cn/ywdt/ymkyn/202612/t20261207_4396979.html" target="_blank" rel="noopener">原文</a></div>
+            <h3>中老铁路开通五年：黄金通道畅，南向枢纽万象新</h3>
+            <p>中老铁路运营五年，既是经贸通道也是民生纽带，通道优势加速转化为枢纽优势、产业优势、民生优势。</p>
+            <div class="block view"><b>申论视角｜</b>"一带一路"具体案例首选。亮点在"三个转化"：通道经济 → 枢纽经济 → 产业经济，兼顾经济与民生双维度。</div>
+            <div class="block words"><b>规范词｜</b>通道经济 · 枢纽经济 · 互联互通 · 民生纽带 · 辐射中心建设</div>
+            <div class="block quote"><b>金句｜</b>"山海相连，大道奔腾；铁龙驰中老，同心向未来。"</div>
+            <div class="block type"><b>适用题型｜</b>大作文（开放 / 基础设施 / 民生）；案例分析题（通道如何带动区域发展）。</div>
+          </div>
+        </div>
+      </details>
+
+    </div>
+    <div class="empty" id="empty-shenlun">没有匹配的晨读卡</div>
+  </div>
+
+  <footer>早读站 · 每天自动更新 · 全部官方信源 · 已读/星标/作答保存在本机浏览器</footer>
+</div>
+
+<script>
+  /* ---------- 本地存储 ---------- */
+  const LS = {
+    get(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch (e) { return d; } },
+    set(k, v) { localStorage.setItem(k, JSON.stringify(v)); }
+  };
+  const readSet = new Set(LS.get('zaodu_read', []));
+  const starSet = new Set(LS.get('zaodu_star', []));
+
+  function hash(s) { let h = 5381; for (let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) >>> 0; return 'h' + h.toString(36); }
+  function fmtDate(d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+
+  /* ---------- 初始化：条目 id / 星标按钮 / 背诵包裹 / 答题纸 ---------- */
+  document.querySelectorAll('details.day').forEach(det => {
+    const s = det.querySelector('summary');
+    det.dataset.id = 'd' + hash(det.dataset.date + (s ? s.textContent : Math.random()));
+    if (readSet.has(det.dataset.id)) det.classList.add('read');
+
+    det.querySelectorAll('.card').forEach(card => {
+      const cid = 'c' + hash((card.querySelector('h3') ? card.querySelector('h3').textContent : '') + card.textContent.slice(0, 60));
+      card.dataset.cid = cid;
+      const b = document.createElement('button');
+      b.className = 'starbtn' + (starSet.has(cid) ? ' starred' : '');
+      b.textContent = starSet.has(cid) ? '★' : '☆';
+      b.title = '星标收藏';
+      b.onclick = (ev) => { ev.stopPropagation(); toggleStar(cid, b); };
+      card.appendChild(b);
+    });
+
+    /* 背诵模式：规范词/金句/题型 中 <b> 之后的内容包进 .reveal */
+    det.querySelectorAll('.block.words, .block.quote, .block.type').forEach(bl => {
+      bl.classList.add('revealable');
+      const parts = []; let wrap = false;
+      [...bl.childNodes].forEach(n => {
+        if (n.nodeType === 1 && n.tagName === 'B') { wrap = true; return; }
+        if (wrap) parts.push(n);
+      });
+      if (parts.length) {
+        const sp = document.createElement('span');
+        sp.className = 'reveal';
+        bl.insertBefore(sp, parts[0]);
+        parts.forEach(n => sp.appendChild(n));
+        bl.onclick = () => { if (document.body.classList.contains('testmode')) sp.classList.toggle('revealed'); };
+      }
+    });
+
+    /* 答题纸：申论板块的每一天底部加可保存作答框 */
+    if (det.closest('#panel-shenlun')) {
+      const div = document.createElement('div');
+      div.className = 'sheet';
+      const saved = LS.get('zaodu_answer_' + det.dataset.id, '');
+      div.innerHTML = '<label>✍️ 我的作答 / 笔记（自动保存）</label>' +
+        '<textarea placeholder="在这里写每日一题的作答提纲，或今天的学习笔记……"></textarea>' +
+        '<div class="saved" style="display:none">✓ 已保存</div>';
+      const ta = div.querySelector('textarea');
+      ta.value = saved;
+      let t = null;
+      ta.addEventListener('input', () => {
+        clearTimeout(t);
+        t = setTimeout(() => {
+          LS.set('zaodu_answer_' + det.dataset.id, ta.value);
+          const tip = div.querySelector('.saved');
+          tip.style.display = 'inline'; setTimeout(() => tip.style.display = 'none', 1500);
+        }, 600);
+      });
+      det.querySelector('.day-body').appendChild(div);
+    }
+
+    /* 打开即记已读；打开当天内容触发打卡 */
+    det.addEventListener('toggle', () => {
+      if (det.open) {
+        readSet.add(det.dataset.id); LS.set('zaodu_read', [...readSet]);
+        det.classList.add('read');
+        if (det.dataset.date === fmtDate(new Date())) checkIn();
+        render();
+      }
+    });
+  });
+
+  /* ---------- 打卡 ---------- */
+  function checkIn() {
+    const st = LS.get('zaodu_streak', { last: '', n: 0 });
+    const today = fmtDate(new Date());
+    if (st.last === today) return;
+    const yst = fmtDate(new Date(Date.now() - 864e5));
+    st.n = (st.last === yst) ? st.n + 1 : 1; st.last = today;
+    LS.set('zaodu_streak', st); renderStreak();
+  }
+  function renderStreak() {
+    const st = LS.get('zaodu_streak', { last: '', n: 0 });
+    const today = fmtDate(new Date());
+    document.getElementById('streak').textContent =
+      st.n > 0 ? '🔥 连续学习 ' + st.n + ' 天 · ' + (st.last === today ? '今天已打卡' : '今天点开最新一期即可打卡') : '点开最新一期，开始你的第一天打卡';
+  }
+
+  /* ---------- 星标 ---------- */
+  function toggleStar(cid, btn) {
+    if (starSet.has(cid)) { starSet.delete(cid); btn.textContent = '☆'; btn.classList.remove('starred'); }
+    else { starSet.add(cid); btn.textContent = '★'; btn.classList.add('starred'); }
+    LS.set('zaodu_star', [...starSet]);
+    document.getElementById('starN').textContent = starSet.size;
+    render();
+  }
+
+  /* ---------- Tab ---------- */
+  let cur = 'zaobao';
+  function show(which) {
+    cur = which;
+    document.getElementById('panel-zaobao').classList.toggle('show', which === 'zaobao');
+    document.getElementById('panel-shenlun').classList.toggle('show', which === 'shenlun');
+    document.getElementById('tab-zaobao').classList.toggle('active-blue', which === 'zaobao');
+    document.getElementById('tab-shenlun').classList.toggle('active-red', which === 'shenlun');
+    render();
+    window.scrollTo({ top: 0 });
+  }
+
+  /* ---------- 筛选 ---------- */
+  let mode = null; let theme = null;
+  const q = document.getElementById('q');
+  function toggleMode(m) {
+    mode = (mode === m) ? null : m;
+    document.getElementById('t-unread').classList.toggle('on-blue', mode === 'unread');
+    document.getElementById('t-star').classList.toggle('on-blue', mode === 'star');
+    document.getElementById('t-unread').textContent = mode === 'unread' ? '◉ 只看未读' : '☐ 只看未读';
+    render();
+  }
+  function toggleTest() {
+    document.body.classList.toggle('testmode');
+    document.getElementById('t-test').classList.toggle('on-red', document.body.classList.contains('testmode'));
+    document.querySelectorAll('.reveal').forEach(el => el.classList.remove('revealed'));
+  }
+  function clearFilters() {
+    mode = null; theme = null; q.value = '';
+    document.getElementById('t-unread').classList.remove('on-blue');
+    document.getElementById('t-star').classList.remove('on-blue');
+    document.getElementById('t-unread').textContent = '☐ 只看未读';
+    document.querySelectorAll('.chip').forEach(c => c.classList.remove('active'));
+    render();
+  }
+  function render() {
+    const kw = q.value.trim().toLowerCase();
+    ['zaobao', 'shenlun'].forEach(w => {
+      let n = 0;
+      document.querySelectorAll('#list-' + w + ' details.day').forEach(det => {
+        let ok = !kw || (det.dataset.tags + ' ' + det.textContent).toLowerCase().includes(kw);
+        if (ok && mode === 'unread') ok = !readSet.has(det.dataset.id);
+        if (ok && mode === 'star') {
+          const any = [...det.querySelectorAll('.card')].some(c => starSet.has(c.dataset.cid));
+          ok = any; det.open = any;
+          det.querySelectorAll('.card').forEach(c => { c.style.display = starSet.has(c.dataset.cid) ? '' : 'none'; });
+        } else {
+          det.querySelectorAll('.card').forEach(c => { c.style.display = ''; });
+        }
+        if (ok && theme) ok = (det.dataset.tags || '').split(/\s+/).includes(theme);
+        det.style.display = ok ? '' : 'none'; if (ok) n++;
+        if (ok && kw) det.open = true;
+      });
+      document.getElementById('empty-' + w).style.display = n ? 'none' : 'block';
+    });
+  }
+  q.addEventListener('input', render);
+
+  /* ---------- 主题 chips（跨两板块统计） ---------- */
+  const tagCount = {};
+  document.querySelectorAll('details.day').forEach(d => (d.dataset.tags || '').split(/\s+/).forEach(t => { if (t) tagCount[t] = (tagCount[t] || 0) + 1; }));
+  Object.keys(tagCount).sort((a, b) => tagCount[b] - tagCount[a]).slice(0, 30).forEach(t => {
+    const c = document.createElement('div');
+    c.className = 'chip'; c.textContent = t + '×' + tagCount[t];
+    c.onclick = () => {
+      if (theme === t) { theme = null; c.classList.remove('active'); }
+      else { theme = t; document.querySelectorAll('.chip').forEach(x => x.classList.remove('active')); c.classList.add('active'); }
+      render();
+    };
+    document.getElementById('chips').appendChild(c);
+  });
+
+  document.getElementById('starN').textContent = starSet.size;
+  renderStreak();
+
+  /* ---------- PWA：注册 Service Worker ---------- */
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('sw.js').catch(() => {});
+    });
+  }
+</script>
+</body>
+</html>
