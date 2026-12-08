@@ -49,18 +49,6 @@
   }
   .tool.on-blue { background: var(--blue-bg); border-color: var(--blue); color: var(--blue); font-weight: 600; }
   .tool.on-red { background: var(--red-bg); border-color: var(--red); color: var(--red); font-weight: 600; }
-  .chips {
-    display: flex; flex-wrap: nowrap; gap: 7px; margin-bottom: 14px;
-    overflow-x: auto; scrollbar-width: none; -ms-overflow-style: none;
-    -webkit-overflow-scrolling: touch; padding-bottom: 2px;
-  }
-  .chips::-webkit-scrollbar { display: none; }
-  .chip {
-    flex: 0 0 auto;
-    font-size: 11.5px; padding: 2px 11px; border-radius: 999px; cursor: pointer; user-select: none;
-    background: transparent; border: 1px dashed var(--line); color: var(--ink-3);
-  }
-  .chip.active { background: var(--green-bg); border: 1px solid var(--green); color: var(--green); font-weight: 600; }
   .panel { display: none; }
   .panel.show { display: block; }
   .panel-title { font-size: 13px; color: var(--ink-3); letter-spacing: 2px; margin-bottom: 10px; }
@@ -162,7 +150,6 @@
     <div class="tool" id="t-test" onclick="toggleTest()">🧠 背诵模式</div>
     <div class="tool" id="t-clear" onclick="clearFilters()">✕ 清除筛选</div>
   </div>
-  <div class="chips" id="chips"></div>
 
   <div class="panel panel-blue show" id="panel-zaobao">
     <div class="panel-title">新闻早报 · 历史往期（点开任意一天）</div>
@@ -313,20 +300,6 @@
       });
     });
 
-    /* ---------- 主题 chips（跨两板块统计） ---------- */
-    const tagCount = {};
-    document.querySelectorAll('details.day').forEach(d => (d.dataset.tags || '').split(/\s+/).forEach(t => { if (t) tagCount[t] = (tagCount[t] || 0) + 1; }));
-    Object.keys(tagCount).sort((a, b) => tagCount[b] - tagCount[a]).slice(0, 30).forEach(t => {
-      const c = document.createElement('div');
-      c.className = 'chip'; c.textContent = t + '×' + tagCount[t];
-      c.onclick = () => {
-        if (theme === t) { theme = null; c.classList.remove('active'); }
-        else { theme = t; document.querySelectorAll('.chip').forEach(x => x.classList.remove('active')); c.classList.add('active'); }
-        render();
-      };
-      document.getElementById('chips').appendChild(c);
-    });
-
     document.getElementById('starN').textContent = starSet.size;
     renderStreak();
     render();
@@ -370,7 +343,7 @@
   }
 
   /* ---------- 筛选 ---------- */
-  let mode = null; let theme = null;
+  let mode = null;
   const q = document.getElementById('q');
   function toggleMode(m) {
     mode = (mode === m) ? null : m;
@@ -385,11 +358,10 @@
     document.querySelectorAll('.reveal').forEach(el => el.classList.remove('revealed'));
   }
   function clearFilters() {
-    mode = null; theme = null; q.value = '';
+    mode = null; q.value = '';
     document.getElementById('t-unread').classList.remove('on-blue');
     document.getElementById('t-star').classList.remove('on-blue');
     document.getElementById('t-unread').textContent = '☐ 只看未读';
-    document.querySelectorAll('.chip').forEach(c => c.classList.remove('active'));
     render();
   }
   function render() {
@@ -397,18 +369,26 @@
     ['zaobao', 'shenlun'].forEach(w => {
       let n = 0;
       document.querySelectorAll('#list-' + w + ' details.day').forEach(det => {
-        let ok = !kw || (det.dataset.tags + ' ' + det.textContent).toLowerCase().includes(kw);
+        const cards = [...det.querySelectorAll('.card')];
+        const dayMeta = ((det.dataset.tags || '') + ' ' + (det.querySelector('.d-sub') ? det.querySelector('.d-sub').textContent : '')).toLowerCase();
+        // 卡片级搜索：命中具体卡片；看点/主题词命中则显示当天全部卡片
+        let matched = null;
+        if (kw) {
+          matched = cards.filter(c => c.textContent.toLowerCase().includes(kw));
+          if (!matched.length && dayMeta.includes(kw)) matched = cards;
+        }
+        let ok = !kw || matched.length > 0;
         if (ok && mode === 'unread') ok = !readSet.has(det.dataset.id);
         if (ok && mode === 'star') {
-          const any = [...det.querySelectorAll('.card')].some(c => starSet.has(c.dataset.cid));
-          ok = any; det.open = any;
-          det.querySelectorAll('.card').forEach(c => { c.style.display = starSet.has(c.dataset.cid) ? '' : 'none'; });
+          const show = kw ? cards.filter(c => matched.includes(c) && starSet.has(c.dataset.cid))
+                          : cards.filter(c => starSet.has(c.dataset.cid));
+          ok = show.length > 0; det.open = ok;
+          cards.forEach(c => { c.style.display = show.includes(c) ? '' : 'none'; });
         } else {
-          det.querySelectorAll('.card').forEach(c => { c.style.display = ''; });
+          cards.forEach(c => { c.style.display = kw ? (matched.includes(c) ? '' : 'none') : ''; });
+          if (kw) det.open = true; // 搜索命中时展开；无关键词时不干预用户手动开合
         }
-        if (ok && theme) ok = (det.dataset.tags || '').split(/\s+/).includes(theme);
         det.style.display = ok ? '' : 'none'; if (ok) n++;
-        if (ok && kw) det.open = true;
       });
       document.getElementById('empty-' + w).style.display = n ? 'none' : 'block';
     });
@@ -428,11 +408,7 @@
   document.body.append(linkMask, linkSheet);
 
   function isMobile() { return /android|iphone|ipad|ipod|mobile/i.test(navigator.userAgent); }
-  function buildOpenHref(url) {
-    if (!/android/i.test(navigator.userAgent)) return url;
-    const rest = url.replace(/^https?:\/\//i, '');
-    return 'intent://' + rest + '#Intent;scheme=https;S.browser_fallback_url=' + encodeURIComponent(url) + ';end';
-  }
+  function buildOpenHref(url) { return url; } // intent:// 在部分浏览器（如小米）不被支持，统一用原链接
   function hideSheet() { linkMask.classList.remove('show'); linkSheet.classList.remove('show'); }
   function openViaSynthetic(url) {
     const t = document.createElement('a');
@@ -486,7 +462,7 @@
 
   /* ---------- 版本角标：确认手机拿到的是哪版外壳 ---------- */
   const verEl = document.getElementById('ver');
-  if (verEl) verEl.textContent = 'shell v4.2 · ' + (matchMedia('(display-mode: standalone)').matches ? '独立窗口' : '浏览器');
+  if (verEl) verEl.textContent = 'shell v4.3 · ' + (matchMedia('(display-mode: standalone)').matches ? '独立窗口' : '浏览器');
 
   /* ---------- PWA：注册 Service Worker；内容从云端动态加载 ---------- */
   if ('serviceWorker' in navigator) {
