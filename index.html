@@ -408,6 +408,18 @@
 
   renderStreak();
 
+  /* ---------- 外链保护：独立窗口（主屏图标）模式下不让外链原地替换本页 ---------- */
+  document.addEventListener('click', (e) => {
+    const a = e.target.closest && e.target.closest('a[href]');
+    if (!a) return;
+    const href = a.getAttribute('href');
+    if (!href || !/^https?:\/\//i.test(href)) return; // 只管外链
+    if (new URL(href, location.href).origin === location.origin) return;
+    e.preventDefault();
+    const w = window.open(href, '_blank', 'noopener,noreferrer');
+    if (!w) location.href = href; // 弹窗被拦截时的兜底
+  });
+
   /* ---------- PWA：注册 Service Worker；内容从云端动态加载 ---------- */
   if ('serviceWorker' in navigator) {
     window.addEventListener('load', () => {
