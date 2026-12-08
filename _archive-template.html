@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>早读站 · YYYY年M月归档</title>
+<style>
+  /* 样式与 index.html 保持一致，改动时两边同步 */
+  :root {
+    --bg: #f6f7f9; --card: #ffffff; --ink: #1f2329; --ink-2: #5b6470; --ink-3: #8a919c;
+    --line: #e8eaee; --red: #c0392b; --red-bg: #fdf3f2; --blue: #1d5fa8; --blue-bg: #eef4fb;
+    --gold: #9a6b00; --gold-bg: #fdf8ec; --green: #1e7a4f; --green-bg: #effaf4; --amber: #9a6b00; --amber-bg: #fdf8ec;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+    background: var(--bg); color: var(--ink); line-height: 1.75; padding-bottom: 50px;
+  }
+  .wrap { max-width: 640px; margin: 0 auto; padding: 0 16px; }
+  header { text-align: center; padding: 26px 16px 8px; }
+  header h1 { font-size: 24px; letter-spacing: 2px; }
+  header .meta { font-size: 13px; color: var(--ink-3); margin-top: 4px; }
+  header .back { display: inline-block; margin-top: 10px; font-size: 13.5px; color: var(--blue); text-decoration: none; }
+  .panel-title { font-size: 13px; color: var(--ink-3); letter-spacing: 2px; margin: 22px 0 10px; }
+  details.day { background: var(--card); border: 1px solid var(--line); border-radius: 14px; margin-bottom: 12px; overflow: hidden; }
+  details.day > summary {
+    list-style: none; cursor: pointer; padding: 14px 16px; display: flex;
+    justify-content: space-between; align-items: center; gap: 10px;
+  }
+  details.day > summary::-webkit-details-marker { display: none; }
+  details.day > summary .d-date { font-size: 14.5px; font-weight: 600; }
+  details.day > summary .d-date em { color: var(--blue); font-style: normal; font-size: 12px; margin-left: 8px; }
+  details.day > summary .d-sub { font-size: 12px; color: var(--ink-3); text-align: right; }
+  details.day > summary::after { content: "▸"; color: var(--ink-3); font-size: 14px; transition: transform .2s; }
+  details.day[open] > summary::after { transform: rotate(90deg); }
+  details.day .day-body { padding: 0 14px 14px; }
+  .card { position: relative; background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 15px 16px; margin-bottom: 12px; }
+  .card .src { font-size: 11px; color: var(--ink-3); margin-top: 8px; }
+  .card .src a { color: var(--blue); text-decoration: none; }
+  .card h3 { font-size: 16.5px; line-height: 1.5; margin-bottom: 8px; }
+  .card p { font-size: 14.5px; color: var(--ink-2); margin-bottom: 10px; }
+  .block { border-radius: 10px; padding: 10px 12px; font-size: 13.5px; margin-bottom: 8px; }
+  .block:last-child { margin-bottom: 0; }
+  .block b { font-size: 12.5px; }
+  .view { background: var(--red-bg); color: #6e2a22; }   .view b { color: var(--red); }
+  .words { background: var(--blue-bg); color: #274b6e; } .words b { color: var(--blue); }
+  .quote { background: var(--gold-bg); color: #5c4a1a; } .quote b { color: var(--gold); }
+  .type  { background: var(--green-bg); color: #2a5c42; } .type b { color: var(--green); }
+  .why { background: var(--amber-bg); color: #5c4a1a; border-radius: 10px; padding: 9px 12px; font-size: 13.5px; margin-bottom: 8px; }
+  .why b { color: var(--amber); font-size: 12.5px; }
+  footer { text-align: center; font-size: 12px; color: var(--ink-3); margin-top: 26px; }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #14161a; --card: #1d2026; --ink: #e8eaee; --ink-2: #b6bcc6; --ink-3: #7c8492;
+      --line: #2c313a; --red: #e26a5c; --red-bg: #2e1c1a; --blue: #6aa3d8; --blue-bg: #1a2531;
+      --gold: #d8a94e; --gold-bg: #2d2513; --green: #5cb88a; --green-bg: #16281f; --amber: #d8a94e; --amber-bg: #2d2513;
+    }
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>早读站 · 归档</h1>
+  <div class="meta">YYYY年M月 · 新闻早报 × 申论晨读卡 · 静态存档</div>
+  <a class="back" href="./index.html">← 返回早读站（最新内容）</a>
+</header>
+
+<div class="wrap">
+  <div class="panel-title">新闻早报 · 本月往期</div>
+  <div id="list-zaobao">
+
+    <!-- 归档自动化：把 index.html 中 #list-zaobao 内属于上月的 <details class="day"> 条目整段剪切粘贴到本注释行正下方（每段含期数 em，保持原有顺序，最新在上） -->
+
+  </div>
+
+  <div class="panel-title">申论晨读卡 · 本月往期</div>
+  <div id="list-shenlun">
+
+    <!-- 归档自动化：把 index.html 中 #list-shenlun 内属于上月的 <details class="day"> 条目整段剪切粘贴到本注释行正下方 -->
+
+  </div>
+
+  <footer>早读站 · 静态归档页 · 全部官方信源 · 原文链接以发布当日为准</footer>
+</div>
+</body>
+</html>

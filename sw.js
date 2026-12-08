@@ -2,7 +2,7 @@
    - 应用外壳（图标/manifest）：缓存优先
    - index.html：网络优先，失败时回退缓存（保证每天更新能到位，断网也能读最近一期）
    - 其他请求：网络优先，失败回退缓存 */
-const CACHE = 'zaoduzhan-v1';
+const CACHE = 'zaoduzhan-v3';
 const SHELL = [
   './',
   './index.html',
@@ -34,17 +34,20 @@ self.addEventListener('fetch', (e) => {
 
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return; // 外链（原文链接等）不缓存
+  if (url.pathname.startsWith('/api/')) return;    // 云端数据接口：始终走网络，不缓存
 
-  // 页面本体：网络优先，失败用缓存（离线可读最近版本）
+  // 页面本体：网络优先，失败用缓存（离线可读最近版本；归档页同理）
   if (req.mode === 'navigate' || (req.headers.get('accept') || '').includes('text/html')) {
     e.respondWith(
       fetch(req)
         .then((res) => {
           const copy = res.clone();
-          caches.open(CACHE).then((c) => c.put('./index.html', copy));
+          caches.open(CACHE).then((c) => c.put(req, copy));
           return res;
         })
-        .catch(() => caches.match('./index.html'))
+        .catch(() =>
+          caches.match(req).then((hit) => hit || caches.match('./index.html'))
+        )
     );
     return;
   }
