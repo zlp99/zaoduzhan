@@ -2,7 +2,7 @@
    - 应用外壳（图标/manifest）：缓存优先
    - index.html：网络优先，失败时回退缓存（保证每天更新能到位，断网也能读最近一期）
    - 其他请求：网络优先，失败回退缓存 */
-const CACHE = 'zaoduzhan-v4.1';
+const CACHE = 'zaoduzhan-v4.2';
 const SHELL = [
   './',
   './index.html',
